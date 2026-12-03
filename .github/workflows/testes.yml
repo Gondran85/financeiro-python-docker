@@ -1,33 +1,50 @@
 
-# Continuous Integration pipeline for the Python Financial Monitor
+# Python Financial Monitor - Continuous Integration
 
 name: Python CI - Tests & Docker Build
 
-# Run the pipeline whenever code is pushed to the main branch
+# Trigger the workflow on pushes to the main branch
 on:
   push:
     branches: [main]
 
+# Permissions required by GitHub Actions
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   build-and-test:
-    # Use a GitHub-hosted Ubuntu runner
+    # GitHub-hosted Ubuntu runner
     runs-on: ubuntu-latest
 
     steps:
-      # Download the repository source code
+      # Step 1 - Download the repository source code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
-      # Install the required Python version
+      # Step 2 - Configure Python
       - name: Set Up Python
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 
-      # Run automated unit tests
+      # Step 3 - Run automated unit tests
       - name: Run Unit Tests
         run: python -m unittest -v test_financeiro
 
-      # Build the Docker image only if previous steps succeed
+      # Step 4 - Build the Docker image
       - name: Build Docker Image
         run: docker build -t financeiro-python:ci .
+
+      # Step 5 - Authenticate to AWS using OIDC
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.1
+        with:
+          role-to-assume: arn:aws:iam::765936999166:role/GitHubActions-Financeiro-ECR
+          aws-region: us-east-1
+          allowed-account-ids: '765936999166'
+
+      # Step 6 - Verify the assumed AWS identity
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
